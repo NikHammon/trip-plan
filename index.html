@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip Plan</title>
+<style>
+  :root{--bg:#faf8f5;--card:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e6e2db;--accent:#c2410c;--accent-soft:#fff1e8;--ok:#15803d}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:980px;margin:0 auto;padding:32px 20px 96px}
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;justify-content:space-between;margin-bottom:8px}
+  h1{margin:0;font-size:2rem;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:4px 0 24px}
+  h2{font-size:1.15rem;margin:36px 0 12px;display:flex;align-items:center;gap:8px}
+  h2 .hint{font-weight:400;font-size:.8rem;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .brief label{display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+  [contenteditable]{outline:none;border-radius:6px;padding:2px 4px;margin:-2px -4px;transition:background .12s}
+  [contenteditable]:hover{background:#f5f1ea}
+  [contenteditable]:focus{background:#fff;box-shadow:0 0 0 2px var(--accent-soft)}
+  [contenteditable]:empty:before{content:attr(data-ph);color:#b3aea5}
+  .day{margin-bottom:12px}
+  .day-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .day-num{background:var(--accent);color:#fff;font-weight:700;font-size:.78rem;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .day-title{flex:1;font-weight:600;font-size:1.05rem}
+  .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px 6px;border-radius:6px}
+  .x:hover{background:#fdebe0;color:var(--accent)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  .total{font-weight:700}
+  ul.check{list-style:none;padding:0;margin:0}
+  ul.check li{display:flex;align-items:flex-start;gap:10px;padding:7px 8px;border-radius:8px}
+  ul.check li:hover{background:#faf7f2}
+  ul.check input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px}
+  ul.check li.done span{text-decoration:line-through;color:var(--muted)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.cols{grid-template-columns:1fr}}
+  .add{border:1px dashed #cfc9be;background:none;color:var(--muted);border-radius:10px;padding:8px 14px;cursor:pointer;font-size:.9rem;margin-top:10px}
+  .add:hover{border-color:var(--accent);color:var(--accent)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-size:.85rem}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  footer{position:fixed;left:0;right:0;bottom:0;background:rgba(250,248,245,.92);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 20px;display:flex;gap:12px;justify-content:center;align-items:center;font-size:.82rem;color:var(--muted)}
+  footer .btn{padding:7px 12px}
+  @media print{footer,.add,.x{display:none}body{background:#fff}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 contenteditable data-ph="Where are we going?">Untitled trip</h1>
+      <div class="sub" contenteditable data-ph="One line: who's going, when, and the vibe">Let's write the brief together — fill in what we know, leave the rest blank.</div>
+    </div>
+  </header>
+
+  <div class="brief card">
+    <div><label>Destination</label><div contenteditable data-ph="e.g. Lisbon, Portugal"></div></div>
+    <div><label>Dates</label><div contenteditable data-ph="e.g. 12–19 June 2027"></div></div>
+    <div><label>Travelers</label><div contenteditable data-ph="Names"></div></div>
+    <div><label>Budget (total)</label><div contenteditable data-ph="e.g. €2,500"></div></div>
+    <div><label>Pace</label><div contenteditable data-ph="Relaxed / packed / mix"></div></div>
+    <div><label>Must-haves</label><div contenteditable data-ph="Beach, food, museums…"></div></div>
+  </div>
+
+  <h2>Day-by-day itinerary <span class="hint">click any field to edit</span></h2>
+  <div id="days"></div>
+  <button class="add" id="add-day">+ Add a day</button>
+
+  <h2>Budget</h2>
+  <div class="card" style="padding:8px 6px">
+    <table>
+      <thead><tr><th>Item</th><th>Notes</th><th class="num">Est. cost</th><th></th></tr></thead>
+      <tbody id="budget"></tbody>
+      <tfoot><tr class="total"><td colspan="2">Total</td><td class="num" id="budget-total">0</td><td></td></tr></tfoot>
+    </table>
+  </div>
+  <button class="add" id="add-budget">+ Add budget line</button>
+
+  <h2>Packing &amp; to-dos</h2>
+  <div class="cols">
+    <div class="card">
+      <strong>Before we go</strong>
+      <ul class="check" id="todos"></ul>
+      <button class="add" data-add-list="todos">+ Add to-do</button>
+    </div>
+    <div class="card">
+      <strong>Packing list</strong>
+      <ul class="check" id="packing"></ul>
+      <button class="add" data-add-list="packing">+ Add item</button>
+    </div>
+  </div>
+
+  <h2>Open questions &amp; decisions</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Question / decision</th><th>Owner</th><th>Status</th><th></th></tr></thead>
+      <tbody id="decisions"></tbody>
+    </table>
+  </div>
+  <button class="add" id="add-decision">+ Add decision</button>
+
+  <h2>Links &amp; research</h2>
+  <ul class="check" id="links"></ul>
+  <button class="add" data-add-list="links">+ Add link or note</button>
+</div>
+
+<footer>
+  <span id="save-status">Changes save in this browser</span>
+  <button class="btn" id="export">Export backup</button>
+  <button class="btn" id="print">Print / PDF</button>
+  <button class="btn" id="reset">Reset</button>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'trip-plan-v1';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function save() {
+  const data = {
+    title: $('h1').innerText, sub: $('.sub').innerText,
+    brief: [...document.querySelectorAll('.brief [contenteditable]')].map(e => e.innerText),
+    days: [...document.querySelectorAll('.day')].map(d => ({
+      title: d.querySelector('.day-title').innerText,
+      rows: [...d.querySelectorAll('tbody tr')].map(r => [...r.querySelectorAll('[contenteditable]')].map(c => c.innerText))
+    })),
+    budget: [...$('#budget').children].map(r => [...r.querySelectorAll('[contenteditable]')].map(c => c.innerText)),
+    lists: Object.fromEntries(['todos','packing','links'].map(id =>
+      [id, [...document.querySelector(id).children].map(li => ({text: li.querySelector('span').innerText, done: li.querySelector('input').checked}))])),
+    decisions: [...$('#decisions').children].map(r => [...r.querySelectorAll('[contenteditable]')].map(c => c.innerText)),
+  };
+  localStorage.setItem(KEY, JSON.stringify(data));
+  $('#save-status').textContent = 'Saved';
+  clearTimeout(save.t); save.t = setTimeout(() => $('#save-status').textContent = 'Changes save in this browser', 1200);
+}
+
+function row(tbody, cells, numIdx) {
+  const tr = document.createElement('tr');
+  cells.forEach((v, i) => {
+    const td = document.createElement('td');
+    if (numIdx === i) td.className = 'num';
+    td.innerHTML = `<div contenteditable data-ph="${i === 0 ? '' : '—'}">${esc(v || '')}</div>`;
+    tr.appendChild(td);
+  });
+  const td = document.createElement('td');
+  td.innerHTML = '<button class="x" title="Remove">✕</button>';
+  tr.appendChild(td);
+  tbody.appendChild(tr);
+  return tr;
+}
+
+function li(ul, text, done) {
+  const el = document.createElement('li');
+  el.className = done ? 'done' : '';
+  el.innerHTML = `<input type="checkbox" ${done ? 'checked' : ''}><span contenteditable data-ph="Type here">${esc(text || '')}</span><button class="x">✕</button>`;
+  ul.appendChild(el);
+  return el;
+}
+
+function day(data) {
+  const d = document.createElement('div');
+  d.className = 'card day';
+  d.innerHTML = `<div class="day-head"><span class="day-num"></span><div class="day-title" contenteditable data-ph="Theme of the day"></div><button class="x">✕</button></div>
+    <table><thead><tr><th>Time</th><th>Plan</th><th>Notes</th><th></th></tr></thead><tbody></tbody></table>
+    <button class="add add-row">+ Add stop</button>`;
+  $('#days').appendChild(d);
+  const tb = d.querySelector('tbody');
+  (data?.rows?.length ? data.rows : [['','',''],['','','']]).forEach(r => {
+    const tr = row(tb, r);
+    tr.querySelector('td:nth-child(1)').style.width = '90px';
+  });
+  d.querySelector('.day-title').innerText = data?.title || '';
+  renumber();
+}
+
+function renumber() { [...document.querySelectorAll('.day')].forEach((d, i) => d.querySelector('.day-num').textContent = 'Day ' + (i + 1)); }
+
+function reprice() {
+  let sum = 0;
+  [...$('#budget').children].forEach(r => {
+    const v = r.querySelector('.num [contenteditable]')?.innerText.replace(/[^\d.]/g, '') || '';
+    sum += parseFloat(v) || 0;
+  });
+  $('#budget-total').textContent = sum ? sum.toLocaleString() : '0';
+}
+
+function load() {
+  let data;
+  try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+  if (!data) {
+    $('.sub').innerText = "Let's write the brief together — fill in what we know, leave the rest blank.";
+    day(); day(); day();
+    [['Flights','', ''],['Stay','', ''],['Food','', ''],['Activities','', '']].forEach(r => row($('#budget'), r, 2));
+    ['Book flights','Book accommodation','Check passports/visas','Travel insurance','Airport transfers'].forEach(t => li($('#todos'), t));
+    ['Passport & docs','Chargers & adapters','Medication','Comfortable shoes'].forEach(t => li($('#packing'), t));
+    [['Which neighborhood should we stay in?','','Open'],['Flight dates — fixed or flexible?','','Open']].forEach(r => row($('#decisions'), r));
+    reprice();
+    return;
+  }
+  $('h1').innerText = data.title; $('.sub').innerText = data.sub;
+  document.querySelectorAll('.brief [contenteditable]').forEach((e, i) => e.innerText = data.brief[i] || '');
+  (data.days || []).forEach(day);
+  (data.budget || []).forEach(r => row($('#budget'), r, 2));
+  for (const id of ['todos','packing','links'])
+    (data.lists?.[id] || []).forEach(x => li($( '#' + id), x.text, x.done));
+  (data.decisions || []).forEach(r => row($('#decisions'), r));
+  reprice();
+}
+
+document.addEventListener('input', e => { if (e.target.isContentEditable) { save(); reprice(); } });
+document.addEventListener('change', e => {
+  if (e.target.type === 'checkbox') { e.target.closest('li').classList.toggle('done', e.target.checked); save(); }
+});
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('x')) { e.target.closest('tr, li, .day').remove(); renumber(); reprice(); save(); }
+  if (e.target.classList.contains('add-row')) {
+    const tr = row(e.target.previousElementSibling, ['','','']);
+    tr.querySelector('td:nth-child(1)').style.width = '90px'; save();
+  }
+});
+$('#add-day').onclick = () => { day(); save(); };
+$('#add-budget').onclick = () => { row($('#budget'), ['','','']); save(); };
+$('#add-decision').onclick = () => { row($('#decisions'), ['','','Open']); save(); };
+document.querySelectorAll('[data-add-list]').forEach(b => b.onclick = () => {
+  const ul = $('#' + b.dataset.addList);
+  const el = li(ul, '', false); el.querySelector('span').focus(); save();
+});
+$('#print').onclick = () => window.print();
+$('#export').onclick = () => {
+  const blob = new Blob([localStorage.getItem(KEY) || '{}'], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'trip-plan-backup.json'; a.click();
+};
+$('#reset').onclick = () => { if (confirm('Clear all edits and start over?')) { localStorage.removeItem(KEY); location.reload(); } };
+load();
+</script>
+</body>
+</html>
